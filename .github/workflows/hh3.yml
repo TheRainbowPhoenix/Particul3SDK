@@ -30,3 +30,25 @@ jobs:
           name: hh3
           path: dist/**/*.hh3
           if-no-files-found: error
+
+  exqlem-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Pull and check ExQlem
+        shell: bash
+        env:
+          EXQLEM_IMAGE: ghcr.io/therainbowphoenix/exqlem:latest
+        run: |
+          set -euo pipefail
+          docker pull "$EXQLEM_IMAGE"
+          image=$(docker image inspect --format '{{.Id}}' "$EXQLEM_IMAGE")
+          mkdir -p build
+          docker image inspect --format '{{index .RepoDigests 0}}' "$image" | tee build/exqlem-image.txt
+          docker run --rm --pull never "$image" qemu-system-sh4eb --version
+          docker run --rm --pull never "$image" qemu-system-sh4eb -machine help | grep -q classpad
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exqlem-image
+          path: build/exqlem-image.txt
+          if-no-files-found: error
